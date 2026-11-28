@@ -2,7 +2,7 @@
 
 Independent checks of Adjudicator's public availability, running outside its hosting servers. This repository contains only the monitor, its public target address and the workflow. It contains no bot application, customer data or credentials.
 
-The workflow checks every ten minutes at minutes 7, 17, 27, 37, 47 and 57, and can be run manually from **Actions → Independent availability checks → Run workflow**. Each run provides a short result table. A failed or unconfirmed check makes the run fail, so it is visible in the Actions list and eligible for your existing GitHub Actions notifications. Notification delivery depends on your GitHub preferences; this project does not configure an email provider, send Discord messages or create issues.
+The workflow checks every ten minutes at minutes 2, 12, 22, 32, 42 and 52, and can be run manually from **Actions → Independent availability checks → Run workflow**. Each run provides a short result table. A failed or unconfirmed check makes the run fail, so it is visible in the Actions list and eligible for your existing GitHub Actions notifications. Notification delivery depends on your GitHub preferences; this project does not configure an email provider, send Discord messages or create issues.
 
 The checker verifies:
 
