@@ -1,0 +1,51 @@
+name: Independent availability checks
+
+on:
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: independent-availability
+  cancel-in-progress: false
+
+jobs:
+  check:
+    # Standard hosted runners are free for public repositories. Keep this guard
+    # so a later visibility change cannot start consuming paid private minutes.
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read monitoring files
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: monitor
+          sparse-checkout-cone-mode: true
+      - name: Check public availability
+        shell: bash
+        run: |
+          node -e "if (Number(process.versions.node.split('.')[0]) < 20) process.exit(1)"
+          set +e
+          node monitor/check-deployments.cjs monitor/targets.json > report.json
+          check_exit=$?
+          set -e
+          node <<'NODE'
+          const fs = require('node:fs');
+          let report;
+          try { report = JSON.parse(fs.readFileSync('report.json', 'utf8')); }
+          catch { report = { status: 'attention', targets: [] }; }
+          const text = value => String(value || '').replace(/[|<>\r\n]/g, ' ').slice(0, 180);
+          const lines = ['## Adjudicator availability', '', '**Result:** ' + text(report.status), '', '| Target | Check | State | Detail |', '| --- | --- | --- | --- |'];
+          for (const target of report.targets || []) {
+            for (const check of target.checks || []) lines.push('| ' + [target.name, check.check, check.status, check.reason].map(text).join(' | ') + ' |');
+          }
+          if (!report.targets?.length) lines.push('| Monitor | Execution | Unconfirmed | The check could not complete. See the run log. |');
+          lines.push('', 'This is a best-effort scheduled check. No email provider or Discord webhook is configured.');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          NODE
+          exit "$check_exit"
